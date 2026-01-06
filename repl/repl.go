@@ -6,7 +6,9 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"someLang/evaluator"
 	"someLang/lexer"
+	"someLang/object"
 	"someLang/parser"
 )
 
@@ -14,12 +16,9 @@ const PROMPT = ">> "
 
 func Start(in io.Reader, out io.Writer) {
 	scanner := bufio.NewScanner(in)
-
+	env := object.NewEnvironment()
 	for {
-		_, err := fmt.Fprintf(out, PROMPT)
-		if err != nil {
-			return
-		}
+		fmt.Fprintf(out, PROMPT)
 		scanned := scanner.Scan()
 		if !scanned {
 			return
@@ -34,16 +33,10 @@ func Start(in io.Reader, out io.Writer) {
 			printParserErrors(out, p.Errors())
 			continue
 		}
-
-		_, err = io.WriteString(out, program.String())
-		if err != nil {
-			fmt.Println(err, "io.WriteString(out, program.String())")
-			return
-		}
-		_, wrErr := io.WriteString(out, "\n")
-		if wrErr != nil {
-			fmt.Println(wrErr, "io.WriteString(out,io.WriteString(out, \"\\n\")")
-			return
+		evaluated := evaluator.Eval(program, env)
+		if evaluated != nil {
+			io.WriteString(out, evaluated.Inspect())
+			io.WriteString(out, "\n")
 		}
 	}
 }
